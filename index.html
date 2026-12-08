@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>手势关键点识别 Demo · 胡深皓</title>
+<meta name="description" content="MediaPipe 手部关键点 + 几何规则判定 1–5 手指数，浏览器本地推理，含光照 / 角度 / 距离 / 遮挡分组回归测试。" />
+<link rel="stylesheet" href="assets/css/style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%96%90%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🖐️</div>
+    <div>
+      <h1>手势关键点识别 Demo</h1>
+      <p>关键点 → 几何规则 → 1–5 手指数 · 浏览器本地推理，不上传画面</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="live" role="tab">实时识别</button>
+    <button class="tab" data-tab="batch" role="tab">分组回归</button>
+    <button class="tab" data-tab="about" role="tab">项目说明</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ================= 实时识别 ================= -->
+  <section class="tab-panel active" id="tab-live">
+    <div class="live-grid">
+      <div class="stage-wrap">
+        <div class="stage" id="stage">
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div class="stage-hint" id="stageHint">
+            <span class="hint-icon">📷</span>
+            <strong>还没有画面</strong>
+            <span>点下面的「开启摄像头」，或上传一张手部照片测试</span>
+          </div>
+          <div class="count-badge" id="countBadge" hidden>
+            <span class="count-num" id="countNum">0</span>
+            <span class="count-label">根手指</span>
+          </div>
+          <div class="stage-status" id="stageStatus">模型未加载</div>
+        </div>
+        <div class="toolbar">
+          <button class="btn primary" id="btnCamera">开启摄像头</button>
+          <button class="btn" id="btnStop" disabled>关闭</button>
+          <label class="btn file-btn">
+            上传图片测试
+            <input type="file" id="fileInput" accept="image/*" hidden />
+          </label>
+          <div class="toolbar-right">
+            <label class="switch"><input type="checkbox" id="optMirror" checked /> 镜像</label>
+            <label class="switch"><input type="checkbox" id="optSkeleton" checked /> 骨架</label>
+            <label class="switch"><input type="checkbox" id="optFace" checked /> 人脸框</label>
+          </div>
+        </div>
+        <p class="hint-line">画面只在你的浏览器里处理（MediaPipe WASM + 本地模型文件），不会上传到任何服务器。</p>
+      </div>
+
+      <aside class="panel">
+        <div class="card">
+          <div class="card-head">
+            <h2>判定结果</h2>
+            <span class="pill" id="pillLight">光照：--</span>
+          </div>
+          <div class="finger-list" id="fingerList">
+            <div class="finger-row placeholder">等待检测到手部关键点…</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>阈值（按光照分档）</h2>
+            <button class="link-btn" id="btnReset">恢复默认</button>
+          </div>
+          <div class="slider-row">
+            <label for="rangeAngle">指节夹角阈值 <b id="valAngle">160°</b></label>
+            <input type="range" id="rangeAngle" min="140" max="175" step="1" value="160" />
+          </div>
+          <div class="slider-row">
+            <label for="rangeRatio">指尖 / 指根距离比 <b id="valRatio">1.12</b></label>
+            <input type="range" id="rangeRatio" min="1.0" max="1.35" step="0.01" value="1.12" />
+          </div>
+          <table class="mini-table" id="bucketTable">
+            <thead><tr><th>光照档</th><th>夹角阈值</th><th>距离比</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="note">拖动滑杆后立刻按新阈值重新判定；三档的偏移量写在 <code>rules.js</code> 的 <code>buckets</code> 里。</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>运行指标</h2></div>
+          <div class="metrics">
+            <div class="metric"><span id="mFps">--</span><em>FPS</em></div>
+            <div class="metric"><span id="mCost">--</span><em>推理 ms</em></div>
+            <div class="metric"><span id="mHands">0</span><em>手</em></div>
+            <div class="metric"><span id="mFaces">0</span><em>人脸</em></div>
+          </div>
+          <p class="note" id="deviceNote">推理后端：--　模型：hand_landmarker / blaze_face_short_range</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 分组回归 ================= -->
+  <section class="tab-panel" id="tab-batch">
+    <div class="batch-head">
+      <div>
+        <h2>分组回归测试</h2>
+        <p>内置样本集按 <b>光照 / 拍摄角度 / 距离 / 遮挡</b> 四个维度打了标签，一次跑完就能看到每一组准确率、混淆矩阵和具体失败的样本 —— 对应实习里“再按光照、角度、距离与遮挡分组回归，定位误识别原因”这一步。</p>
+      </div>
+      <div class="batch-actions">
+        <button class="btn primary" id="btnRunBatch">运行内置样本集</button>
+        <button class="btn" id="btnExport" disabled>导出结果 JSON</button>
+      </div>
+    </div>
+
+    <div class="summary" id="summaryCards">
+      <div class="sum-card"><span class="sum-num" id="sumTotal">--</span><em>样本数</em></div>
+      <div class="sum-card"><span class="sum-num" id="sumAcc">--</span><em>整体准确率</em></div>
+      <div class="sum-card"><span class="sum-num" id="sumCost">--</span><em>平均推理 ms</em></div>
+      <div class="sum-card"><span class="sum-num" id="sumFail">--</span><em>错误样本</em></div>
+    </div>
+
+    <div class="batch-body" id="batchBody" hidden>
+      <div class="card">
+        <div class="card-head"><h2>分组准确率</h2><span class="note">每组「答对 / 总数」，条形为准确率</span></div>
+        <div class="group-grid" id="groupGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>混淆矩阵</h2><span class="note">行 = 人工标注真值，列 = Demo 判定结果</span></div>
+        <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>失败样本</h2><span class="note">判定错误的具体图片与原因</span></div>
+        <div class="failure-grid" id="failureGrid"></div>
+        <p class="empty-note" id="noFailure" hidden>本次没有判定错误的样本。</p>
+      </div>
+    </div>
+
+    <p class="note batch-note">样本图片取自 MediaPipe 官方测试素材（Apache-2.0），另用 <code>tools/make_variants.py</code> 合成弱光/旋转/远距/遮挡扰动样本；标签为人工标注，明细见 <code>samples/labels.json</code>。</p>
+  </section>
+
+  <!-- ================= 项目说明 ================= -->
+  <section class="tab-panel" id="tab-about">
+    <div class="about-grid">
+      <div class="card prose">
+        <h2>这个 Demo 是什么</h2>
+        <p>
+          一条完整的实时识别链路复刻：<b>摄像头取帧 → 手部关键点 → 关键点几何规则 → 手指数 1–5 → 实时输出</b>，
+          再把结果按光照、角度、距离、遮挡分组回归，找出哪一类样本还会判错。
+        </p>
+        <p>
+          实习期间接入的是公司内部的 YOLO 关键点模型（不能公开），所以这里用开源的 MediaPipe HandLandmarker 复刻同一条链路：
+          <b>模型换掉了，但“坐标 → 计数规则 → 阈值迭代 → 分组回归”这套后处理完全一致</b>。
+        </p>
+
+        <h2>和简历 / 实习经历怎么对上</h2>
+        <table class="map-table">
+          <thead><tr><th>简历 / 实习里的动作</th><th>本 Demo 里的实现</th></tr></thead>
+          <tbody>
+            <tr><td>摄像头取帧 → 关键点 → 实时输出</td><td>摄像头取流 + <code>requestAnimationFrame</code> 逐帧推理，21 个手部关键点实时绘制，右侧显示 1–5 手指数</td></tr>
+            <tr><td>把关键点坐标映射成手指数计数规则</td><td><code>assets/js/rules.js</code>：指节夹角 + 指尖/指根到腕距离双条件判定每根手指，5 根手指求和</td></tr>
+            <tr><td>按实测效果迭代阈值</td><td>页面可直接拖滑杆改夹角阈值 / 距离比，改完立即重判；三档光照各自带偏移量</td></tr>
+            <tr><td>按光照、角度、距离与遮挡分组回归</td><td>「分组回归」页：内置带标签样本集，输出分组准确率、混淆矩阵、失败清单，结果可导出 JSON</td></tr>
+            <tr><td>记录哪类样本仍救不回来</td><td>下方「已知失败案例」，以及回归页的失败样本清单</td></tr>
+            <tr><td>人脸关键点 / 人脸识别场景</td><td>同一帧里并行跑人脸检测，画框并给出置信度</td></tr>
+          </tbody>
+        </table>
+
+        <h2>已知失败案例（如实记录）</h2>
+        <ul class="fail-list">
+          <li><b>逆光 / 强光直射</b>：指尖过曝、关键点往掌心缩，伸直的 5 根会被判成 4 根，靠提高阈值只能救回一部分。</li>
+          <li><b>极端侧面（手掌接近平行于镜头）</b>：拇指与小指的关键点重叠，手指数基本不可用。</li>
+          <li><b>手指互相重叠</b>（比如比 “2” 时两指贴在一起）：指尖距离过近，规则会把两根判成一根。</li>
+          <li><b>快速晃动</b>：关键点抖动带来的误判，靠连续帧投票缓解，但正式场景仍需要做平滑。</li>
+        </ul>
+
+        <h2>技术栈</h2>
+        <p class="stack">
+          MediaPipe Tasks Vision（HandLandmarker 21 点 + FaceDetector）· 原生 ES Module + Canvas 2D ·
+          纯静态部署（GitHub Pages）· 零后端、零依赖安装 · Python 复刻版见仓库 <code>python/</code>
+        </p>
+      </div>
+
+      <aside class="card prose side">
+        <h2>作者</h2>
+        <p><b>胡深皓</b><br />浙江万里学院 · 软件工程（2022.09 – 2026.06）<br />求职意向：Java 后端开发 / AI 应用开发</p>
+        <p>📮 h2scrzyy@163.com</p>
+        <p class="note">这个页面是简历「项目经验」里“关键点识别复刻 Demo”的可运行版本。</p>
+        <h2>怎么换成自己的样本</h2>
+        <p>把图片放进 <code>samples/</code>，在 <code>samples/labels.json</code> 里补一行标签（真值手指数 + 光照 / 角度 / 距离 / 遮挡），刷新页面重新跑即可。</p>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>手势关键点识别 Demo · 胡深皓</span>
+  <span>MediaPipe WASM 本地推理 · 无后端 · 画面不上传</span>
+</footer>
+
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

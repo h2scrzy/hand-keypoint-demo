@@ -1,0 +1,23 @@
+# 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
+
+# 运行产物
+out.json
+_snapshots/
+python/out/
+*.log

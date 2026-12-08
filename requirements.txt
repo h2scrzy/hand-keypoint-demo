@@ -1,0 +1,6 @@
+# Python 侧可选依赖（web 版不需要装任何东西）
+# 版本在 Python 3.12 + Windows 上实测可用；其他平台按 mediapipe 官方说明装即可。
+mediapipe>=0.10.14
+opencv-python>=4.9
+numpy>=1.24
+Pillow>=10.0
