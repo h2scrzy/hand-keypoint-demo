@@ -20,4 +20,5 @@ venv/
 out.json
 _snapshots/
 python/out/
+reports/
 *.log

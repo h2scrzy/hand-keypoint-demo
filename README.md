@@ -58,7 +58,8 @@ http://127.0.0.1:8123/index.html?img=samples/victory.jpg
 pip install -r requirements.txt
 
 python python/live_demo.py                       # 摄像头实时，按键 s 存图、p 打印五指明细
-python python/batch_regression.py --json out.json  # 对样本集跑离线回归
+python python/batch_regression.py                # 对样本集跑离线回归，报告写到 reports/
+python python/batch_regression.py --save-visuals # 顺便把预测骨架画到 reports/visuals/
 python python/threshold_profiles.py              # 打印三档光照阈值表
 ```
 
