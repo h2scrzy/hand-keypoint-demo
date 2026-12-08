@@ -6,11 +6,11 @@
  *   1) 指节夹角：MCP-PIP 与 PIP-TIP 的夹角要足够大（接近 180° 才是伸直）
  *   2) 距离比例：指尖到手腕的距离要明显大于指根到手腕的距离（防止夹角误判）
  * 阈值不是拍脑袋定的：按画面亮度分成 低光 / 正常 / 强光 三档，每档单独给阈值，
- * 侧栏滑杆可直接调，调完立刻按新阈值重新判定 —— 就是简历里写的“按实测效果迭代阈值”。
+ * 侧栏滑杆可直接调，调完立刻按新阈值重新判定：阈值是按实测效果迭代出来的，不是拍脑袋定的。
  */
 
 export const WRIST = 0;
-export const PALM = { left: 5, right: 17 };
+export const PALM = { index: 5, pinky: 17 }; // 食指根、小指根，用于量掌宽
 
 export const FINGERS = [
   { key: 'thumb',  name: '拇指', joints: [1, 2, 3, 4],  thumb: true },
@@ -78,7 +78,7 @@ export function analyzeHand(landmarks, profile = DEFAULT_PROFILE, bucket = 'norm
   const pts = landmarks.map((p) => vec(p, aspect));
   const wrist = pts[WRIST];
   const threshold = bucketThresholds(profile, bucket);
-  const palmWidth = distance(pts[PALM.left], pts[PALM.right]) || 1e-6;
+  const palmWidth = distance(pts[PALM.index], pts[PALM.pinky]) || 1e-6;
 
   const fingers = FINGERS.map((finger) => {
     const [j0, j1, , j3] = finger.joints;
@@ -95,7 +95,7 @@ export function analyzeHand(landmarks, profile = DEFAULT_PROFILE, bucket = 'norm
     const ratio = tipToWrist / (baseToWrist || 1e-6);
 
     // 拇指张开程度：拇指尖到食指根的距离 / 掌宽
-    const spread = distance(tip, pts[PALM.left]) / palmWidth;
+    const spread = distance(tip, pts[PALM.index]) / palmWidth;
 
     const angleLimit = finger.thumb ? threshold.angle + profile.thumb.angleOffset : threshold.angle;
     const ratioLimit = threshold.distRatio;

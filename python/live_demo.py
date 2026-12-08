@@ -1,6 +1,6 @@
 """live_demo.py —— 摄像头实时手指数识别（Python 版）
 
-对应简历里"Python 接摄像头实时识别、按光照分组调阈值"这一步。
+Python 版的摄像头实时识别：按光照分组调阈值、实时画骨架。
 与网页版同一套规则参数（python/keypoint_rules.py ↔ assets/js/rules.js）。
 
 快捷键：

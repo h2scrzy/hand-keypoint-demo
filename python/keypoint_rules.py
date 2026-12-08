@@ -8,7 +8,7 @@
 拇指单独一套：握拳时拇指的指节夹角也能到 150°+，只看角度会误判，
 所以改用「拇指尖到食指根的距离 / 掌宽」（张开度 spread）判断，阈值 0.8。
 
-这样做的原因（写在简历里也写在这里）：
+这样做的原因：
     只靠夹角时，手掌严重侧转会让所有手指夹角一起变小，导致整体漏判；
     只靠距离比时，手指弯曲但手掌前伸又会误判。两者取"与"，互相兜底。
 """
@@ -22,8 +22,8 @@ from typing import Dict, List, Sequence, Tuple
 from threshold_profiles import DEFAULT_PROFILE, Profile, LIGHT_BUCKETS
 
 WRIST = 0
-PALM_LEFT = 5
-PALM_RIGHT = 17
+PALM_INDEX = 5
+PALM_PINKY = 17
 
 # (key, 中文名, 四个关键点下标, 是否拇指)
 FINGERS: Tuple[Tuple[str, str, Tuple[int, int, int, int], bool], ...] = (
@@ -104,7 +104,7 @@ def analyze_hand(
     pts = [_vec(p, aspect) for p in landmarks]
     wrist = pts[WRIST]
     angle_limit, ratio_limit = bucket_thresholds(profile, bucket)
-    palm_width = distance(pts[PALM_LEFT], pts[PALM_RIGHT]) or 1e-6
+    palm_width = distance(pts[PALM_INDEX], pts[PALM_PINKY]) or 1e-6
 
     fingers: List[FingerResult] = []
     for key, name, joints, is_thumb in FINGERS:
@@ -121,7 +121,7 @@ def analyze_hand(
         ratio = tip_to_wrist / (base_to_wrist or 1e-6)
 
         # 拇指张开度：拇指尖到食指根(5)的距离 / 掌宽，握拳时明显偏小
-        spread = distance(tip, pts[PALM_LEFT]) / palm_width
+        spread = distance(tip, pts[PALM_INDEX]) / palm_width
 
         this_angle_limit = angle_limit + (profile.thumb_bias if is_thumb else 0.0)
         this_ratio_limit = ratio_limit

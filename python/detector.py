@@ -64,11 +64,9 @@ def model_path(env_key: str, filename: str, url: str, auto_download: bool = True
 
 @dataclass
 class HandObservation:
-    """一次检测里的一只手。"""
+    """一次检测里的一只手：21 个关键点（x, y, z，归一化坐标）。"""
 
     landmarks: List[Tuple[float, float, float]]
-    handedness: str      # "Left" / "Right" / "Unknown"
-    score: float
 
 
 class HandDetector:
@@ -119,19 +117,9 @@ class HandDetector:
     def _to_observations(self, result) -> List[HandObservation]:
         out: List[HandObservation] = []
         landmarks = getattr(result, "hand_landmarks", None) or []
-        handedness = getattr(result, "handedness", None) or []
-        for idx, hand in enumerate(landmarks):
-            label, score = "Unknown", 0.0
-            if idx < len(handedness) and handedness[idx]:
-                category = handedness[idx][0]
-                label = getattr(category, "category_name", "Unknown")
-                score = float(getattr(category, "score", 0.0))
+        for hand in landmarks:
             out.append(
-                HandObservation(
-                    landmarks=[(lm.x, lm.y, getattr(lm, "z", 0.0)) for lm in hand],
-                    handedness=label,
-                    score=score,
-                )
+                HandObservation(landmarks=[(lm.x, lm.y, getattr(lm, "z", 0.0)) for lm in hand])
             )
         return out
 
@@ -149,7 +137,7 @@ class HandDetector:
 
 
 class FaceDetectorLite:
-    """可选：人脸框检测，用来对应简历里"人脸识别"那一句。"""
+    """可选：人脸框检测，与手部检测并行跑。"""
 
     def __init__(self, min_score: float = 0.4):
         vision = _import_vision()
