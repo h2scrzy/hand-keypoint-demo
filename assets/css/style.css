@@ -386,7 +386,11 @@ input[type="range"] {
 .map-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .map-table th { text-align: left; font-size: 11.5px; color: var(--ink-3); font-weight: 500; padding: 7px 10px; background: #f8fafc; border: 1px solid var(--line); }
 .map-table td { padding: 8px 10px; border: 1px solid var(--line); color: var(--ink-2); vertical-align: top; }
-.map-table td:first-child { color: var(--ink); width: 40%; }
+.map-table td:first-child { color: var(--ink); width: 16%; white-space: nowrap; }
+.map-table th:nth-child(2) { width: 52%; }
+.map-table td:last-child { color: var(--ink-3); }
+.map-table th:nth-child(2),
+.map-table td:nth-child(2) { width: 52%; }
 
 .fail-list { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13px; }
 .fail-list li { margin-bottom: 6px; }
