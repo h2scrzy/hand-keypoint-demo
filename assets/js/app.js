@@ -23,7 +23,6 @@ const state = {
   hands: [],
   faces: [],
   primary: null,
-  handedness: '',
   source: null, // { type, w, h, image? }
   lastTs: -1,
   fps: 0,
@@ -223,7 +222,6 @@ function loop(now) {
   }
 
   state.hands = result.landmarks || [];
-  state.handedness = result.handednesses?.map((h) => h[0]?.categoryName) || [];
   state.luma = sampleLuma(video);
   state.bucket = brightnessBucket(state.luma);
   state.primary = pickPrimary(state.hands, state.source.w, state.source.h);
@@ -331,11 +329,10 @@ function updatePanel() {
   }
 
   const analysis = analyzeHand(state.primary.landmarks, state.profile, state.bucket, state.source.w / state.source.h);
-  const handed = state.handedness[state.primary.index] === 'Left' ? '左手' : '右手';
 
   $('countBadge').hidden = false;
   $('countNum').textContent = analysis.count;
-  $('countBadge').querySelector('.count-label').textContent = `${handed} · 根手指`;
+  $('countBadge').querySelector('.count-label').textContent = '根手指';
   $('pillLight').textContent = `光照：${BUCKET_TEXT[state.bucket]}（${Math.round(state.luma)}）`;
 
   list.innerHTML = analysis.fingers
@@ -452,7 +449,6 @@ async function showImage(img) {
   state.cost = performance.now() - t0;
 
   state.hands = result.landmarks || [];
-  state.handedness = result.handednesses?.map((h) => h[0]?.categoryName) || [];
   state.faces = state.showFace && faceDetector ? faceDetector.detect(img).detections || [] : [];
   state.luma = sampleLuma(img);
   state.bucket = brightnessBucket(state.luma);
