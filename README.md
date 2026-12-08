@@ -6,7 +6,7 @@
 
 ![实时识别](docs/images/realtime.png)
 
-> **在线体验**：<https://xotourllif3.github.io/hand-keypoint-demo/> ｜ **源码**：<https://github.com/XOTOURLlif3/hand-keypoint-demo>
+> **在线体验**：<https://h2scrzy.github.io/hand-keypoint-demo/> ｜ **源码**：<https://github.com/h2scrzy/hand-keypoint-demo>
 
 ---
 
@@ -33,7 +33,7 @@
 
 ## 3. 快速开始
 
-**不想装任何东西？直接开在线版**：<https://xotourllif3.github.io/hand-keypoint-demo/>（GitHub Pages，纯静态，打开即可用摄像头）。
+**不想装任何东西？直接开在线版**：<https://h2scrzy.github.io/hand-keypoint-demo/>（GitHub Pages，纯静态，打开即可用摄像头）。
 
 想在本机跑，不需要 Node、不需要后端，只要一个能起静态文件的服务器（`.mjs` / `.wasm` 需要正确的 MIME，所以别直接双击 `index.html`）：
 
