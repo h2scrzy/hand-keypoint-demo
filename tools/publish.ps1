@@ -32,15 +32,26 @@ try {
     git remote add origin $RepoUrl
     Write-Host "origin -> $RepoUrl" -ForegroundColor Green
 
+    # 本机开着系统代理（科学上网客户端）时，git 默认不会用它，直连 github.com 会被重置，
+    # 所以这里自动读系统代理设置并传给 git。关掉代理时不会传，避免连不上。
+    $proxyArgs = @()
+    $ie = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings" -ErrorAction SilentlyContinue
+    if ($ie -and $ie.ProxyEnable -eq 1 -and $ie.ProxyServer) {
+        $server = $ie.ProxyServer
+        if ($server -notmatch '^https?://') { $server = "http://$server" }
+        $proxyArgs = @("-c", "http.proxy=$server", "-c", "https.proxy=$server")
+        Write-Host "检测到系统代理：$server，本次推送将走它" -ForegroundColor DarkCyan
+    }
+
     Write-Host "开始推送 $Branch ..." -ForegroundColor Cyan
-    git push -u origin $Branch
+    git @proxyArgs push -u origin $Branch
     if ($LASTEXITCODE -ne 0) {
         Write-Host ""
         Write-Warning "推送失败。常见原因："
         Write-Host "  1) 仓库名或用户名写错，或者 GitHub 上还没建这个空仓库；"
-        Write-Host "  2) 网络问题（可先试 ping github.com，或换手机热点）；"
+        Write-Host "  2) 网络问题（github.com 在国内常需代理；先确认代理软件已开启）；"
         Write-Host "  3) 凭据失效：控制面板 → 凭据管理器 → Windows 凭据 → 删掉 git:https://github.com 后重试；"
-        Write-Host "  4) 企业网络拦截：可改用 SSH（需先生成密钥并把公钥加到 GitHub）。"
+        Write-Host "  4) 登录被风控：GitHub 会临时限制同一 IP 的多次失败认证，等 30~60 分钟再试。"
         exit 1
     }
 
